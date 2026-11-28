@@ -1,0 +1,27 @@
+name: Reset Git History
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  reset:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reset history to single commit
+        run: |
+          git config user.name "singutarafi1"
+          git config user.email "singutarafi1@users.noreply.github.com"
+          git checkout --orphan clean_main
+          git add -A
+          git commit -m "Initial commit"
+          git branch -D main
+          git branch -m main
+          git push -f origin main

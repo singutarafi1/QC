@@ -1,0 +1,191 @@
+name: Encrypt Loaders and Build JSON
+
+on:
+  workflow_dispatch:
+  push:
+    paths-ignore:
+      - 'loaders.json'
+      - '.github/**'
+      - '**.md'
+
+permissions:
+  contents: write
+
+jobs:
+  encrypt-and-index:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install cryptography
+        run: pip install cryptography
+
+      - name: Encrypt Loaders and Generate loaders.json
+        env:
+          MASTER_KEY: ${{ secrets.MASTER_KEY }}
+        run: |
+          python - << 'EOF'
+          import os, re, json, hashlib
+          from cryptography import x509
+          from cryptography.hazmat.primitives import hashes, padding as sym_padding
+          from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
+
+          master_key_str = os.environ.get("MASTER_KEY", "")
+          if not master_key_str:
+              raise ValueError("MASTER_KEY secret is missing!")
+
+          # 32-byte (256-bit) AES Key = SHA-256(MASTER_KEY)
+          AES_KEY = hashlib.sha256(master_key_str.encode("utf-8")).digest()
+
+          IGNORE_EXTS = ('.json', '.md', '.txt', '.yml', '.yaml', '.py', '.sh', '.html', '.htm', '.xml', '.csv')
+          IGNORE_NAMES = ('license', 'readme', '.gitignore', '.gitattributes')
+
+          def encrypt_bytes(raw_data: bytes) -> bytes:
+              iv = os.urandom(16)
+              padder = sym_padding.PKCS7(128).padder()
+              padded = padder.update(raw_data) + padder.finalize()
+              cipher = Cipher(algorithms.AES(AES_KEY), modes.CBC(iv))
+              enc = cipher.encryptor()
+              return iv + enc.update(padded) + enc.finalize()
+
+          def decrypt_bytes(enc_data: bytes) -> bytes:
+              iv = enc_data[:16]
+              ct = enc_data[16:]
+              cipher = Cipher(algorithms.AES(AES_KEY), modes.CBC(iv))
+              dec = cipher.decryptor()
+              padded = dec.update(ct) + dec.finalize()
+              unpadder = sym_padding.PKCS7(128).unpadder()
+              return unpadder.update(padded) + unpadder.finalize()
+
+          def extract_certs(data: bytes):
+              certs = []
+              idx = 0
+              data_len = len(data)
+              while True:
+                  idx = data.find(b'\x30\x82', idx)
+                  if idx == -1 or idx + 4 > data_len:
+                      break
+                  length = int.from_bytes(data[idx+2:idx+4], 'big') + 4
+                  if 200 <= length <= 4096 and idx + length <= data_len:
+                      try:
+                          cert = x509.load_der_x509_certificate(data[idx:idx+length])
+                          certs.append(cert)
+                          idx += length
+                          continue
+                      except Exception:
+                          pass
+                  idx += 2
+              return certs
+
+          def parse_meta(raw_data: bytes, rel_enc_path: str, orig_fname: str):
+              parts = rel_enc_path.split('/')
+              stem = os.path.splitext(orig_fname)[0]
+              if len(parts) == 1:
+                  brand, tag = "Other", ""
+              elif len(parts) == 2:
+                  brand, tag = parts[0], ""
+              else:
+                  brand, tag = parts[0], "/".join(parts[1:-1])
+
+              md5_hash = hashlib.md5(raw_data).hexdigest()
+              certs = extract_certs(raw_data)
+
+              hwid = oem_id = model_id = pk_sha256 = pk_sha384 = ""
+              if certs:
+                  root_cert = certs[-1]
+                  pk_sha256 = root_cert.fingerprint(hashes.SHA256()).hex()
+                  pk_sha384 = root_cert.fingerprint(hashes.SHA384()).hex()
+                  for c in certs:
+                      subj = c.subject.rfc4514_string()
+                      m_hw = re.search(r'02\s+([0-9A-Fa-f]{16})\s+HW_ID', subj)
+                      m_oem = re.search(r'04\s+([0-9A-Fa-f]{4})\s+OEM_ID', subj)
+                      m_mod = re.search(r'05\s+([0-9A-Fa-f]{4})\s+MODEL_ID', subj)
+                      if m_hw: hwid = m_hw.group(1).lower()
+                      if m_oem: oem_id = m_oem.group(1).lower()
+                      if m_mod: model_id = m_mod.group(1).lower()
+
+              return {
+                  "brand": brand,
+                  "model": stem,
+                  "tag": tag,
+                  "hwid": hwid,
+                  "oem_id": oem_id,
+                  "model_id": model_id,
+                  "pk_hash_sha256": pk_sha256,
+                  "pk_hash_sha384": pk_sha384,
+                  "size": len(raw_data),
+                  "md5": md5_hash,
+                  "path": rel_enc_path
+              }
+
+          # ရှိပြီးသား loaders.json ကို အရင်ဖတ်ထားမယ်
+          existing = {}
+          if os.path.exists("loaders.json"):
+              try:
+                  with open("loaders.json", "r", encoding="utf-8") as f:
+                      for item in json.load(f):
+                          if "path" in item:
+                              existing[item["path"]] = item
+              except Exception:
+                  pass
+
+          results = []
+
+          for root, dirs, files in os.walk('.'):
+              dirs[:] = sorted([d for d in dirs if not d.startswith('.')])
+              for fname in sorted(files):
+                  low_name = fname.lower()
+                  if low_name.startswith('.') or low_name in IGNORE_NAMES or low_name.endswith(IGNORE_EXTS):
+                      continue
+
+                  fpath = os.path.join(root, fname)
+                  if os.path.getsize(fpath) < 10240:
+                      continue
+
+                  rel_path = os.path.relpath(fpath, '.').replace('\\', '/')
+
+                  # ၁။ Encrypt လုပ်ပြီးသား .enc ဖိုင်ဖြစ်နေရင်
+                  if low_name.endswith('.enc'):
+                      if rel_path in existing:
+                          results.append(existing[rel_path])
+                      else:
+                          with open(fpath, 'rb') as f:
+                              raw_data = decrypt_bytes(f.read())
+                          orig_fname = fname[:-4]
+                          results.append(parse_meta(raw_data, rel_path, orig_fname))
+                      continue
+
+                  # ၂။ မူရင်းဖိုင်အသစ်ဆိုရင် Meta ဖတ် -> Encrypt လုပ် -> မူရင်းဖိုင်ဖျက်
+                  with open(fpath, 'rb') as f:
+                      raw_data = f.read()
+
+                  enc_fpath = fpath + ".enc"
+                  rel_enc_path = rel_path + ".enc"
+
+                  with open(enc_fpath, 'wb') as f:
+                      f.write(encrypt_bytes(raw_data))
+
+                  os.remove(fpath)
+                  results.append(parse_meta(raw_data, rel_enc_path, fname))
+
+          results.sort(key=lambda x: (x['brand'].lower(), x['model'].lower()))
+
+          with open('loaders.json', 'w', encoding='utf-8') as f:
+              json.dump(results, f, indent=2, ensure_ascii=False)
+
+          print(f"Total encrypted loaders indexed: {len(results)}")
+          EOF
+
+      - name: Commit and Push
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action"
+          git add -A
+          git commit -m "Encrypt loaders and update loaders.json" || exit 0
+          git push
