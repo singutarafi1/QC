@@ -2959,9 +2959,9 @@
     "model_id": "",
     "pk_hash_sha256": "ef29c4d3d66e7c57e026ffda5a795b0b7b5df7f55919ff0dad7d12e9f3bbcaa4",
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
-    "size": 668796,
-    "md5": "cd7a91985353e0a1a6d581b423e1325c",
-    "path": "Oppo/662.enc"
+    "size": 709612,
+    "md5": "5112b1997745f6a62bad94de487166ac",
+    "path": "Oppo/662.elf.enc"
   },
   {
     "brand": "Oppo",
@@ -2972,9 +2972,9 @@
     "model_id": "",
     "pk_hash_sha256": "ef29c4d3d66e7c57e026ffda5a795b0b7b5df7f55919ff0dad7d12e9f3bbcaa4",
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
-    "size": 709612,
-    "md5": "5112b1997745f6a62bad94de487166ac",
-    "path": "Oppo/662.elf.enc"
+    "size": 668796,
+    "md5": "cd7a91985353e0a1a6d581b423e1325c",
+    "path": "Oppo/662.enc"
   },
   {
     "brand": "Oppo",
@@ -3741,7 +3741,7 @@
     "pk_hash_sha384": "46f08f56dbf4b94d84a78cce33abe4cb66f73ee26f5686bc5bb04e02c8310a058de875816a431bb632effec22c98347b",
     "size": 28472,
     "md5": "e25033671f6f0943e58f05c011d121f8",
-    "path": "Oppo/8G2_8+G2/digest.enc"
+    "path": "Oppo/8G2_8+G2/digest.bin.enc"
   },
   {
     "brand": "Oppo",
@@ -3754,7 +3754,7 @@
     "pk_hash_sha384": "46f08f56dbf4b94d84a78cce33abe4cb66f73ee26f5686bc5bb04e02c8310a058de875816a431bb632effec22c98347b",
     "size": 28472,
     "md5": "e25033671f6f0943e58f05c011d121f8",
-    "path": "Oppo/8G2_8+G2/digest.bin.enc"
+    "path": "Oppo/8G2_8+G2/digest.enc"
   },
   {
     "brand": "Oppo",
@@ -5353,7 +5353,7 @@
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
     "size": 695676,
     "md5": "b77a9d4be29b313cd158f25aacf97960",
-    "path": "Realme/7_PRO_RMX2170.enc"
+    "path": "Realme/7_PRO_RMX2170.elf.enc"
   },
   {
     "brand": "Realme",
@@ -5366,7 +5366,7 @@
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
     "size": 695676,
     "md5": "b77a9d4be29b313cd158f25aacf97960",
-    "path": "Realme/7_PRO_RMX2170.elf.enc"
+    "path": "Realme/7_PRO_RMX2170.enc"
   },
   {
     "brand": "Realme",
@@ -8980,7 +8980,7 @@
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
     "size": 657276,
     "md5": "4377a9883c19c6f121a77e7e7b1b5eb1",
-    "path": "Vivo/Y20_2020_V2029.enc"
+    "path": "Vivo/Y20_2020_V2029.elf.enc"
   },
   {
     "brand": "Vivo",
@@ -8993,7 +8993,7 @@
     "pk_hash_sha384": "a2514bb85111bc6625a189448b9d460a64d33e1581bad7f348d20b5ca597f4e780668706c2e793703f2a3c0a5e52a497",
     "size": 657276,
     "md5": "4377a9883c19c6f121a77e7e7b1b5eb1",
-    "path": "Vivo/Y20_2020_V2029.elf.enc"
+    "path": "Vivo/Y20_2020_V2029.enc"
   },
   {
     "brand": "Vivo",
